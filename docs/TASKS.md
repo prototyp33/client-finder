@@ -21,10 +21,10 @@
 ---
 
 ## Semana 2 — Radar de Datos y Motor de Scoring v1 `[Carril B: workers/]`
-- [ ] **T2.1** Inicializar entorno Python 3.11+ en `workers/` con `pydantic`, `httpx`, `supabase` y `pytest`.
-- [ ] **T2.2** Implementar validador estricto de CIF español (`workers/validators.py`) con comprobación del dígito de control oficial + tests unitarios (incluir el caso real de Nouclima).
-- [ ] **T2.3** Construir `workers/borme_parser.py`: descarga diaria de la Sección Primera de Barcelona (`boe.es`), filtrado por códigos postales de Garraf/Penedès y Baix Llobregat, y extracción de constituciones, cambios de admin, ampliaciones e incumplimientos de depósito de cuentas.
-- [ ] **T2.4** Test de humo BORME: guardar 1 PDF/XML real del BORME en `workers/tests/fixtures/` y validar extracción limpia con `pytest`.
+- [x] **T2.1** Inicializar entorno Python 3.11+ en `workers/` con `pydantic`, `httpx`, `supabase` y `pytest`.
+- [x] **T2.2** Implementar validador estricto de CIF español (`workers/validators.py`) con comprobación del dígito de control oficial + tests unitarios (incluir el caso real de Nouclima).
+- [x] **T2.3** Construir `workers/borme_parser.py`: descarga diaria de la Sección Primera de Barcelona (`boe.es`), filtrado por códigos postales de Garraf/Penedès y Baix Llobregat, y extracción de constituciones, cambios de admin, ampliaciones e incumplimientos de depósito de cuentas.
+- [x] **T2.4** Test de humo BORME: guardar 1 PDF/XML real del BORME en `workers/tests/fixtures/` y validar extracción limpia con `pytest`.
 - [ ] **T2.5** Construir `workers/public_traction.py`: enriquecimiento de contratos públicos y subvenciones (`contractes.cat` / `openmercantil.es` / BDNS).
 - [ ] **T2.6** Construir `workers/scoring_engine.py`: leer pesos dinámicamente desde `public.scoring_weights` y `public.vertical_priors`, calcular $S(x)$ con decaimiento exponencial $e^{-\lambda \Delta t}$ y escribir `score_total` + `score_breakdown` en `public.leads`.
 
