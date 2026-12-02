@@ -1,0 +1,25 @@
+# Variables de entorno y secretos
+.env
+.env.*
+!.env.example
+
+# Datos privados de cartera (RGPD - NUNCA subir)
+data/private/
+*.csv
+*.xlsx
+*.xls
+
+# Python (Carril B)
+workers/.venv/
+workers/__pycache__/
+*.pyc
+.pytest_cache/
+
+# Next.js / Node (Carril C)
+web/node_modules/
+web/.next/
+web/out/
+
+# Sistema operativo y editores
+.DS_Store
+.vscode/

@@ -1,0 +1,24 @@
+{
+  "audit": "semana0_solfico_5sentits",
+  "public": true,
+  "source": "mock/seed",
+  "entities": [
+    {
+      "id": "mock-solfico",
+      "name": "Solfico",
+      "status": "seed",
+      "score": 0
+    },
+    {
+      "id": "mock-5sentits",
+      "name": "5 Sentits",
+      "status": "seed",
+      "score": 0
+    }
+  ],
+  "relationships": [],
+  "weights": {
+    "version": "v1",
+    "values": {}
+  }
+}

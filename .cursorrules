@@ -1,0 +1,20 @@
+# Reglas de Ingeniería — Plataforma Comercial Solfico & 5 Sentits
+
+## 1. Contexto Obligatorio
+Antes de escribir código, lee siempre `docs/PRD.md`, `docs/TASKS.md` y `supabase/migrations/0001_initial_schema.sql`.
+Trabaja exclusivamente sobre **1 tarea atómica** de `docs/TASKS.md` por sesión.
+
+## 2. Aislamiento de Carriles (Swimlanes)
+- `supabase/`: Solo SQL, migraciones, políticas RLS y funciones RPC (`WITH RECURSIVE`). No modifiques migraciones ya aplicadas; crea una nueva.
+- `workers/`: Solo Python 3.11+ con validación estricta mediante **Pydantic**. Valida siempre el dígito de control oficial del CIF español antes de insertar.
+- `web/`: Solo Next.js (App Router), TypeScript estricto, Tailwind CSS, shadcn/ui y **Zod**. Consume tipos autogenerados desde Supabase; nunca inventes nombres de columnas.
+
+## 3. Reglas de Negocio y Líneas Rojas Legales (RGPD / LSSI)
+- Multi-sede obligatorio: toda tabla operativa lleva `branch_id` (`'solfico'` | `'5sentits'`) aislado por RLS.
+- PROHIBIDO cruzar o importar datos contables/fiscales privados (libros de facturas, Modelo 347) para alimentar el grafo. Solo fuentes públicas y relaciones voluntarias.
+- PROHIBIDO automatizar envíos de correo frío masivo. Todo outreach pasa por revisión humana (Human-in-the-Loop).
+- Scoring v1 calibrado: lee los pesos desde `public.scoring_weights` y `public.vertical_priors`, nunca los hardcodees.
+
+## 4. Calidad y Anti-Alucinación
+- Nunca generes datos ficticios silenciosamente si falla una API o parser; lanza error explícito y regístralo.
+- Incluye siempre un test de humo mínimo al cerrar cada módulo.
