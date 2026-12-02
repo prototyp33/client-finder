@@ -1,6 +1,6 @@
 # TASKS — Hoja de Ruta Atómica (Vibe Coding)
 
-> **Regla operativa:** Seleccionar **1 sola tarea** por sesión de IA. No mezclar carriles (`supabase/`, `workers/`, `web/`) en el mismo commit. Cerrar cada tarea con su test de humo antes de marcar `[x]`.
+> **Regla operativa:** Seleccionar **1 sola tarea** por sesión. No mezclar carriles (`supabase/`, `workers/`, `web/`) en el mismo commit. Cerrar cada tarea con su test de humo antes de marcar `[x]`.
 
 ---
 
@@ -25,16 +25,16 @@
 - [x] **T2.2** Implementar validador estricto de CIF español (`workers/validators.py`) con comprobación del dígito de control oficial + tests unitarios (incluir el caso real de Nouclima).
 - [x] **T2.3** Construir `workers/borme_parser.py`: descarga diaria de la Sección Primera de Barcelona (`boe.es`), filtrado por códigos postales de Garraf/Penedès y Baix Llobregat, y extracción de constituciones, cambios de admin, ampliaciones e incumplimientos de depósito de cuentas.
 - [x] **T2.4** Test de humo BORME: guardar 1 PDF/XML real del BORME en `workers/tests/fixtures/` y validar extracción limpia con `pytest`.
-- [ ] **T2.5** Construir `workers/public_traction.py`: enriquecimiento de contratos públicos y subvenciones (`contractes.cat` / `openmercantil.es` / BDNS).
-- [ ] **T2.6** Construir `workers/scoring_engine.py`: leer pesos dinámicamente desde `public.scoring_weights` y `public.vertical_priors`, calcular $S(x)$ con decaimiento exponencial $e^{-\lambda \Delta t}$ y escribir `score_total` + `score_breakdown` en `public.leads`.
+- [x] **T2.5** Construir `workers/public_traction.py`: enriquecimiento de contratos públicos y subvenciones (`contractes.cat` / `openmercantil.es` / BDNS).
+- [x] **T2.6** Construir `workers/scoring_engine.py`: leer pesos dinámicamente desde `public.scoring_weights` y `public.vertical_priors`, calcular $S(x)$ con decaimiento exponencial $e^{-\lambda \Delta t}$ y escribir `score_total` + `score_breakdown` en `public.leads`.
 
 ---
 
 ## Semana 3 — Dashboard Operativo Multi-Sede `[Carril C: web/]`
-- [ ] **T3.1** Inicializar Next.js (App Router), Tailwind CSS, shadcn/ui, Zod y cliente Supabase en `web/` usando los tipos autogenerados en T1.5.
-- [ ] **T3.2** Implementar autenticación de equipo interno y selector de sede activa (`Solfico` / `5 Sentits`) respetando RLS.
-- [ ] **T3.3** Construir vista principal de Leads: tabla filtrable por sede, vertical, señal activa, grado de grafo y ordenada por `score_total`.
-- [ ] **T3.4** Construir Ficha de Empresa con bloque visual de **Ruta de Entrada** (resultado de `find_warm_paths`) y formulario rápido de 10 segundos para añadir relaciones manuales de Capa 4.
+- [x] **T3.1** Inicializar Next.js (App Router), Tailwind CSS, shadcn/ui, Zod y cliente Supabase en `web/` usando los tipos autogenerados en T1.5.
+- [x] **T3.2** Implementar autenticación de equipo interno y selector de sede activa (`Solfico` / `5 Sentits`) respetando RLS.
+- [x] **T3.3** Construir vista principal de Leads: tabla filtrable por sede, vertical, señal activa, grado de grafo y ordenada por `score_total`.
+- [x] **T3.4** Construir Ficha de Empresa con bloque visual de **Ruta de Entrada** (resultado de `find_warm_paths`) y formulario rápido de 10 segundos para añadir relaciones manuales de Capa 4.
 - [ ] **T3.5** Construir vista Kanban del pipeline (`detectado` -> `propuesta` -> `cliente`) con actualización optimista y validación Zod.
 
 ---
