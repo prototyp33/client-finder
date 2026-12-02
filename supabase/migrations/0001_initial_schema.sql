@@ -289,8 +289,54 @@ language sql
 stable
 security definer
 set search_path = public
-as $$ with recursive undirected_edges as ( select source_entity_id as from_id, target_entity_id as to_id, relationship_type, confidence_score, branch_id from public.relationships union all select target_entity_id as from_id, source_entity_id as to_id, relationship_type, confidence_score, branch_id from public.relationships ), walk as ( -- Punto de partida: nuestro equipo interno o clientes promotores select e.id as current_id, 0 as hops, array[e.id] as path_ids, array[e.name] as path_names, array[]::text[] as path_rels, 1.00::numeric as min_conf from public.entities e where e.network_role in ('internal_team', 'promoter_client') and (p_include_cross_branch or e.branch_id = p_branch_id)      union all      select ue.to_id as current_id, w.hops + 1 as hops, w.path_ids \vert{}\vert{} ue.to_id, w.path_names \vert{}\vert{} e_next.name, w.path_rels \vert{}\vert{} ue.relationship_type, least(w.min_conf, ue.confidence_score) from walk w join undirected_edges ue on ue.from_id = w.current_id join public.entities e_next on e_next.id = ue.to_id where w.hops < p_max_hops and not (ue.to_id = any(w.path_ids)) ) select hops as degree, path_ids as path_entity_ids, path_names, path_rels as path_relations, min_conf as min_confidence from walk where current_id = p_target_entity_id and hops > 0 order by hops asc, min_conf desc limit 10; $$;
+as $$
+  with recursive
+  undirected_edges as (
+    select source_entity_id as from_id, target_entity_id as to_id, relationship_type, confidence_score, branch_id
+    from public.relationships
+    union all
+    select target_entity_id as from_id, source_entity_id as to_id, relationship_type, confidence_score, branch_id
+    from public.relationships
+  ),
+  walk as (
+    select
+      e.id as current_id,
+      0 as hops,
+      array[e.id] as path_ids,
+      array[e.name] as path_names,
+      array[]::text[] as path_rels,
+      1.00::numeric as min_conf
+    from public.entities e
+    where e.network_role in ('internal_team', 'promoter_client')
+      and (p_include_cross_branch or e.branch_id = p_branch_id)
 
+    union all
+
+    select
+      ue.to_id as current_id,
+      w.hops + 1 as hops,
+      array_append(w.path_ids, ue.to_id),
+      array_append(w.path_names, e_next.name),
+      array_append(w.path_rels, ue.relationship_type),
+      least(w.min_conf, ue.confidence_score)
+    from walk w
+    join undirected_edges ue on ue.from_id = w.current_id
+    join public.entities e_next on e_next.id = ue.to_id
+    where w.hops < p_max_hops
+      and not (ue.to_id = any(w.path_ids))
+  )
+  select
+    hops as degree,
+    path_ids as path_entity_ids,
+    path_names,
+    path_rels as path_relations,
+    min_conf as min_confidence
+  from walk
+  where current_id = p_target_entity_id
+    and hops > 0
+  order by hops asc, min_conf desc
+  limit 10;
+$$;
 -- -----------------------------------------------------------------------------
 -- 8. ROW LEVEL SECURITY (AISLAMIENTO POR SEDE)
 -- -----------------------------------------------------------------------------

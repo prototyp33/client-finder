@@ -12,11 +12,11 @@
 ---
 
 ## Semana 1 — Base de Datos Multi-Sede y Grafo `[Carril A: supabase/]`
-- [ ] **T1.1** Crear proyecto en Supabase, configurar variables `.env` locales y aplicar `supabase/migrations/0001_initial_schema.sql`.
-- [ ] **T1.2** Crear script SQL de prueba (`supabase/seed_dev.sql`) que cargue las 15 empresas públicas de `audit_semana0_solfico_5sentits.json` + 3 entidades puente ficticias para validar el grafo.
-- [ ] **T1.3** Test de humo RLS: verificar que un usuario asignado solo a `solfico` no puede leer ni escribir leads de `5sentits` (y viceversa).
-- [ ] **T1.4** Test de humo Grafo: ejecutar `select * from public.find_warm_paths(...)` y verificar que devuelve correctamente rutas de Grado 1 y Grado 2 sin bucles infinitos.
-- [ ] **T1.5** Generar tipos TypeScript oficiales (`supabase gen types typescript`) para congelar el contrato con `web/`.
+- [x] **T1.1** Crear proyecto en Supabase, configurar variables `.env` locales y aplicar `supabase/migrations/0001_initial_schema.sql`.
+- [x] **T1.2** Crear script SQL de prueba (`supabase/seed_dev.sql`) que cargue las 15 empresas públicas de `audit_semana0_solfico_5sentits.json` + 3 entidades puente ficticias para validar el grafo.
+- [x] **T1.3** Test de humo RLS: verificar que un usuario asignado solo a `solfico` no puede leer ni escribir leads de `5sentits` (y viceversa).
+- [x] **T1.4** Test de humo Grafo: ejecutar `select * from public.find_warm_paths(...)` y verificar que devuelve correctamente rutas de Grado 1 y Grado 2 sin bucles infinitos.
+- [x] **T1.5** Generar tipos TypeScript oficiales (`supabase gen types typescript`) para congelar el contrato con `web/`.
 
 ---
 
