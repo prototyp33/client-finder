@@ -356,6 +356,7 @@ export type Database = {
           created_at: string
           id: string
           layer: number
+          notes: string | null
           public_source: string
           relationship_type: string
           source_entity_id: string
@@ -369,6 +370,7 @@ export type Database = {
           created_at?: string
           id?: string
           layer: number
+          notes?: string | null
           public_source: string
           relationship_type: string
           source_entity_id: string
@@ -381,6 +383,7 @@ export type Database = {
           created_at?: string
           id?: string
           layer?: number
+          notes?: string | null
           public_source?: string
           relationship_type?: string
           source_entity_id?: string
