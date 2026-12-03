@@ -35,7 +35,7 @@
 - [x] **T3.2** Implementar autenticación de equipo interno y selector de sede activa (`Solfico` / `5 Sentits`) respetando RLS.
 - [x] **T3.3** Construir vista principal de Leads: tabla filtrable por sede, vertical, señal activa, grado de grafo y ordenada por `score_total`.
 - [x] **T3.4** Construir Ficha de Empresa con bloque visual de **Ruta de Entrada** (resultado de `find_warm_paths`) y formulario rápido de 10 segundos para añadir relaciones manuales de Capa 4.
-- [ ] **T3.5** Construir vista Kanban del pipeline (`detectado` -> `propuesta` -> `cliente`) con actualización optimista y validación Zod.
+- [x] **T3.5** Construir vista Kanban del pipeline (`detectado` -> `propuesta` -> `cliente`) con actualización optimista y validación Zod.
 
 ---
 

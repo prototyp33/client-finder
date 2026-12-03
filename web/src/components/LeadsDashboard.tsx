@@ -127,6 +127,21 @@ export function LeadsDashboard({ userEmail, branches, leads }: Props) {
               Radar de Oportunidades
             </h1>
           </div>
+          <nav aria-label="Vistas" className="flex border border-[#232323]/20 text-xs">
+            <Link
+              href="/"
+              aria-current="page"
+              className="bg-[#232323] px-3 py-1.5 text-white"
+            >
+              Radar
+            </Link>
+            <Link
+              href="/pipeline"
+              className="border-l border-[#232323]/15 px-3 py-1.5 hover:bg-[#F0EFE3]"
+            >
+              Pipeline
+            </Link>
+          </nav>
 
           <div
             aria-label="Filtrar por sede"
