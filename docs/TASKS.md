@@ -35,12 +35,12 @@
 - [x] **T3.2** Implementar autenticación de equipo interno y selector de sede activa (`Solfico` / `5 Sentits`) respetando RLS.
 - [x] **T3.3** Construir vista principal de Leads: tabla filtrable por sede, vertical, señal activa, grado de grafo y ordenada por `score_total`.
 - [x] **T3.4** Construir Ficha de Empresa con bloque visual de **Ruta de Entrada** (resultado de `find_warm_paths`) y formulario rápido de 10 segundos para añadir relaciones manuales de Capa 4.
-- [ ] **T3.5** Construir vista Kanban del pipeline (`detectado` -> `propuesta` -> `cliente`) con actualización optimista y validación Zod.
+- [x] **T3.5** Construir vista Kanban del pipeline (`detectado` -> `propuesta` -> `cliente`) con actualización optimista y validación Zod.
 
 ---
 
 ## Semana 4 — Gancho Inbound y Outreach Human-in-the-Loop `[Carril C: web/]`
-- [ ] **T4.1** Construir landing pública `/diagnostico/[branch]` (marca dinámica Solfico / 5 Sentits): Test de Fricción Administrativa y VeriFactu (6–8 preguntas) con detección automática de las 4 *red flags* y consentimiento LSSI obligatorio.
+- [x] **T4.1** Construir landing pública `/diagnostico/[branch]` (marca dinámica Solfico / 5 Sentits): Test de Fricción Administrativa y VeriFactu (6–8 preguntas) con detección automática de las 4 *red flags* y consentimiento LSSI obligatorio.
 - [ ] **T4.2** Conectar envío del test a `public.inbound_diagnostics`, generar informe inmediato en pantalla (horas perdidas/mes + nivel de riesgo) y crear el lead en Supabase.
 - [ ] **T4.3** Implementar botón **«Generar borrador de contacto»** en la ficha del CRM (diferenciando mensaje a prospecto vs. petición de presentación a cliente puente) guardando en `public.outreach_drafts` como `pending_review`.
 - [ ] **T4.4** Implementar aprobación humana en 1 clic (`approved_by`, `approved_at`) antes de permitir copiar/enviar el mensaje.

@@ -2,20 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { leadStatusSchema } from "@/lib/pipeline";
 import { createClient } from "@/lib/supabase/server";
 
 const statusSchema = z.object({
   leadId: z.string().uuid(),
-  status: z.enum([
-    "detectado",
-    "enriquecido",
-    "ruta_identificada",
-    "contactado",
-    "diagnostico",
-    "propuesta",
-    "cliente",
-    "descartado",
-  ]),
+  status: leadStatusSchema,
 });
 
 const relationshipSchema = z.object({
@@ -70,6 +62,7 @@ export async function updateLeadStatusAction(
 
   revalidatePath(`/leads/${parsed.data.leadId}`);
   revalidatePath("/");
+  revalidatePath("/pipeline");
   return { ok: true, message: "Estado actualizado." };
 }
 

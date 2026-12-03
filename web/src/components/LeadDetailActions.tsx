@@ -7,6 +7,7 @@ import {
   updateLeadStatusAction,
   type ActionFeedback,
 } from "@/app/leads/[id]/actions";
+import { LEAD_STATUSES, LEAD_STATUS_LABEL } from "@/lib/pipeline";
 
 interface AnchorEntity {
   id: string;
@@ -20,17 +21,6 @@ interface Props {
   currentStatus: string;
   anchors: AnchorEntity[];
 }
-
-const STATUS_OPTIONS = [
-  { value: "detectado", label: "Detectado" },
-  { value: "enriquecido", label: "Enriquecido" },
-  { value: "ruta_identificada", label: "Ruta identificada" },
-  { value: "contactado", label: "Contactado" },
-  { value: "diagnostico", label: "Diagnóstico" },
-  { value: "propuesta", label: "Propuesta" },
-  { value: "cliente", label: "Cliente" },
-  { value: "descartado", label: "Descartado" },
-];
 
 export function LeadDetailActions({
   leadId,
@@ -60,9 +50,9 @@ export function LeadDetailActions({
             defaultValue={currentStatus}
             className="flex-1 border border-[#232323]/25 bg-white px-3 py-2 font-mono text-xs uppercase focus:border-[#0B4FFF] focus:outline-none"
           >
-            {STATUS_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
+            {LEAD_STATUSES.map((status) => (
+              <option key={status} value={status}>
+                {LEAD_STATUS_LABEL[status]}
               </option>
             ))}
           </select>
