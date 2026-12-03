@@ -40,7 +40,7 @@
 ---
 
 ## Semana 4 — Gancho Inbound y Outreach Human-in-the-Loop `[Carril C: web/]`
-- [ ] **T4.1** Construir landing pública `/diagnostico/[branch]` (marca dinámica Solfico / 5 Sentits): Test de Fricción Administrativa y VeriFactu (6–8 preguntas) con detección automática de las 4 *red flags* y consentimiento LSSI obligatorio.
+- [x] **T4.1** Construir landing pública `/diagnostico/[branch]` (marca dinámica Solfico / 5 Sentits): Test de Fricción Administrativa y VeriFactu (6–8 preguntas) con detección automática de las 4 *red flags* y consentimiento LSSI obligatorio.
 - [ ] **T4.2** Conectar envío del test a `public.inbound_diagnostics`, generar informe inmediato en pantalla (horas perdidas/mes + nivel de riesgo) y crear el lead en Supabase.
 - [ ] **T4.3** Implementar botón **«Generar borrador de contacto»** en la ficha del CRM (diferenciando mensaje a prospecto vs. petición de presentación a cliente puente) guardando en `public.outreach_drafts` como `pending_review`.
 - [ ] **T4.4** Implementar aprobación humana en 1 clic (`approved_by`, `approved_at`) antes de permitir copiar/enviar el mensaje.
