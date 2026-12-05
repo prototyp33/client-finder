@@ -8,9 +8,9 @@ from typing import Any
 
 from dotenv import load_dotenv
 
-from workers.pilot_models import AdminMaturity, PilotEntity, PilotPayload
+from workers.pilot_models import AdminMaturity, PilotEntity, PilotPayload, ServiceFit
 from workers.pilot_parse import DEFAULT_V2_WEIGHTS, FICHA_DIR, build_pilot_payload
-from workers.scoring_engine import classify_pilot
+from workers.scoring_engine import PilotClassification, classify_pilot
 
 DEFAULT_DRY_RUN_PATH = Path(__file__).resolve().parents[1] / "cache" / "pilot_payload.json"
 SAMPLE_V2_WEIGHTS = DEFAULT_V2_WEIGHTS
@@ -75,14 +75,26 @@ def _supabase_client() -> Any:
     return create_client(url, key)
 
 
-def _upsert_entity(sb: Any, entity: PilotEntity) -> str:
-    """Upsert por cif o por branch_id+normalized_name. No pisa vertical_key existente."""
+def entity_ingest_decision(
+    entity: PilotEntity, *, graph_stub: bool
+) -> tuple[ServiceFit | None, PilotClassification | None]:
+    """Un stub de grafo no se clasifica ni genera lead hasta tener ficha propia.
+
+    Devuelve (service_fit, classification). classification es None cuando no hay lead.
+    """
+    if graph_stub:
+        return None, None
     classification = classify_pilot(
         entity_to_score_dict(entity),
         [s.signal_type for s in entity.signals],
         SAMPLE_V2_WEIGHTS,
     )
-    service_fit = classification.service_fit
+    return classification.service_fit, classification
+
+
+def _upsert_entity(sb: Any, entity: PilotEntity, *, graph_stub: bool = False) -> str:
+    """Upsert por cif o por branch_id+normalized_name. No pisa vertical_key existente."""
+    service_fit, classification = entity_ingest_decision(entity, graph_stub=graph_stub)
 
     row = {
         "branch_id": entity.branch_id,
@@ -150,21 +162,23 @@ def _upsert_entity(sb: Any, entity: PilotEntity) -> str:
             on_conflict="entity_id,signal_type,dedupe_key",
         ).execute()
 
-    # Lead
-    lead_rows = sb.table("leads").select("id,status").eq("entity_id", entity_id).limit(1).execute().data
-    lead_payload = {
-        "branch_id": entity.branch_id,
-        "entity_id": entity_id,
-        "priority_tier": classification.priority_tier,
-        "priority_score": classification.priority_score,
-        "score_breakdown": classification.score_breakdown,
-        "score_version": classification.score_version,
-    }
-    if lead_rows:
-        sb.table("leads").update(lead_payload).eq("id", lead_rows[0]["id"]).execute()
-    elif entity.network_role == "prospect":
-        lead_payload["status"] = "enriquecido"
-        sb.table("leads").insert(lead_payload).execute()
+    # Lead solo para fichas investigadas. Un TargetEntityStub queda en entities
+    # para resolver aristas y no entra en el pipeline.
+    if classification is not None:
+        lead_rows = sb.table("leads").select("id,status").eq("entity_id", entity_id).limit(1).execute().data
+        lead_payload = {
+            "branch_id": entity.branch_id,
+            "entity_id": entity_id,
+            "priority_tier": classification.priority_tier,
+            "priority_score": classification.priority_score,
+            "score_breakdown": classification.score_breakdown,
+            "score_version": classification.score_version,
+        }
+        if lead_rows:
+            sb.table("leads").update(lead_payload).eq("id", lead_rows[0]["id"]).execute()
+        elif entity.network_role == "prospect":
+            lead_payload["status"] = "enriquecido"
+            sb.table("leads").insert(lead_payload).execute()
 
     return entity_id
 
@@ -196,7 +210,9 @@ def ingest_to_supabase(payload: PilotPayload) -> dict[str, int]:
                     website=stub.website,
                     admin_maturity=AdminMaturity(),
                 )
-                id_by_norm[target.normalized_name] = _upsert_entity(sb, target)
+                id_by_norm[target.normalized_name] = _upsert_entity(
+                    sb, target, graph_stub=True
+                )
 
     # 3) Prospectos / anclas
     for ent in payload.entities:
