@@ -9,6 +9,8 @@ from typing import Any, Literal
 import httpx
 from pydantic import BaseModel, Field
 
+from workers.source_guard import is_pre_2009_borme_date
+
 BOE_BORME_SUMMARY_URL = "https://www.boe.es/datosabiertos/api/borme/sumario/{yyyymmdd}"
 BOE_BORME_XML_URL = "https://www.boe.es/diario_borme/xml.php?id={borme_id}"
 
@@ -153,6 +155,15 @@ def extract_officers(raw_text: str) -> list[str]:
     return found
 
 
+def as_list(node: Any) -> list[Any]:
+    """Normaliza polimorfismo dict | list del sumario BORME (diario/seccion/item)."""
+    if node is None:
+        return []
+    if isinstance(node, list):
+        return node
+    return [node]
+
+
 def _walk_json_for_barcelona_borme(node: Any) -> dict[str, str] | None:
     """Recorre el JSON del sumario buscando BORME-A-...-08 (Sección Primera Barcelona)."""
     if isinstance(node, dict):
@@ -174,6 +185,12 @@ def _walk_json_for_barcelona_borme(node: Any) -> dict[str, str] | None:
 
 def fetch_barcelona_borme_xml(target_date: date, timeout: float = 20.0) -> tuple[str, str, str]:
     """Descarga el sumario del día y el XML de la Sección Primera de Barcelona."""
+    if is_pre_2009_borme_date(target_date.year):
+        raise BormeParserError(
+            f"bloqueado_pre_2009: BORME PDF/sumario anterior a 2009 no verificable "
+            f"({target_date.isoformat()}); no reintentar (404 documentado)."
+        )
+
     yyyymmdd = target_date.strftime("%Y%m%d")
     summary_url = BOE_BORME_SUMMARY_URL.format(yyyymmdd=yyyymmdd)
 
@@ -185,7 +202,9 @@ def fetch_barcelona_borme_xml(target_date: date, timeout: float = 20.0) -> tuple
             raise BormeParserError(f"Error HTTP {resp.status_code} al consultar sumario BORME: {summary_url}")
 
         payload = resp.json()
+        # Forzar recorrido polimórfico dict|list en data.sumario.diario / seccion / item
         bcn_entry = _walk_json_for_barcelona_borme(payload)
+
         if not bcn_entry:
             raise BormeParserError(f"No se encontró documento BORME-A-...-08 (Barcelona) en el sumario {yyyymmdd}.")
 

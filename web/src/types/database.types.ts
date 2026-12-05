@@ -68,8 +68,11 @@ export type Database = {
       }
       entities: {
         Row: {
+          admin_maturity: NonNullable<Json>
           branch_id: string
           cif: string | null
+          cif_verification_status: string | null
+          commercial_angles: NonNullable<Json>
           contact_email: string | null
           contact_phone: string | null
           created_at: string
@@ -77,6 +80,7 @@ export type Database = {
           digital_maturity: string | null
           entity_type: Database["public"]["Enums"]["entity_type"]
           estimated_size: string | null
+          field_sources: NonNullable<Json>
           founded_year: number | null
           id: string
           location_label: string | null
@@ -85,14 +89,18 @@ export type Database = {
           network_role: Database["public"]["Enums"]["network_role"]
           normalized_name: string
           postal_code: string | null
+          service_fit: string | null
           updated_at: string
           vertical_key: string | null
           website: string | null
         }
         ComputedFields: never
         Insert: {
+          admin_maturity?: NonNullable<Json>
           branch_id: string
           cif?: string | null
+          cif_verification_status?: string | null
+          commercial_angles?: NonNullable<Json>
           contact_email?: string | null
           contact_phone?: string | null
           created_at?: string
@@ -100,6 +108,7 @@ export type Database = {
           digital_maturity?: string | null
           entity_type: Database["public"]["Enums"]["entity_type"]
           estimated_size?: string | null
+          field_sources?: NonNullable<Json>
           founded_year?: number | null
           id?: string
           location_label?: string | null
@@ -108,13 +117,17 @@ export type Database = {
           network_role?: Database["public"]["Enums"]["network_role"]
           normalized_name: string
           postal_code?: string | null
+          service_fit?: string | null
           updated_at?: string
           vertical_key?: string | null
           website?: string | null
         }
         Update: {
+          admin_maturity?: NonNullable<Json>
           branch_id?: string
           cif?: string | null
+          cif_verification_status?: string | null
+          commercial_angles?: NonNullable<Json>
           contact_email?: string | null
           contact_phone?: string | null
           created_at?: string
@@ -122,6 +135,7 @@ export type Database = {
           digital_maturity?: string | null
           entity_type?: Database["public"]["Enums"]["entity_type"]
           estimated_size?: string | null
+          field_sources?: NonNullable<Json>
           founded_year?: number | null
           id?: string
           location_label?: string | null
@@ -130,6 +144,7 @@ export type Database = {
           network_role?: Database["public"]["Enums"]["network_role"]
           normalized_name?: string
           postal_code?: string | null
+          service_fit?: string | null
           updated_at?: string
           vertical_key?: string | null
           website?: string | null
@@ -230,6 +245,8 @@ export type Database = {
           lssi_consent_source: string | null
           next_followup_at: string | null
           notes: string | null
+          priority_score: number | null
+          priority_tier: string | null
           score_breakdown: NonNullable<Json>
           score_total: number
           score_version: string
@@ -248,6 +265,8 @@ export type Database = {
           lssi_consent_source?: string | null
           next_followup_at?: string | null
           notes?: string | null
+          priority_score?: number | null
+          priority_tier?: string | null
           score_breakdown?: NonNullable<Json>
           score_total?: number
           score_version?: string
@@ -265,6 +284,8 @@ export type Database = {
           lssi_consent_source?: string | null
           next_followup_at?: string | null
           notes?: string | null
+          priority_score?: number | null
+          priority_tier?: string | null
           score_breakdown?: NonNullable<Json>
           score_total?: number
           score_version?: string
@@ -445,6 +466,7 @@ export type Database = {
       signals: {
         Row: {
           branch_id: string
+          dedupe_key: string | null
           detected_at: string
           entity_id: string
           id: string
@@ -457,6 +479,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           branch_id: string
+          dedupe_key?: string | null
           detected_at?: string
           entity_id: string
           id?: string
@@ -468,6 +491,7 @@ export type Database = {
         }
         Update: {
           branch_id?: string
+          dedupe_key?: string | null
           detected_at?: string
           entity_id?: string
           id?: string
@@ -592,6 +616,13 @@ export type Database = {
         | "contrato_publico"
         | "expansion_digital"
         | "inbound_verifactu"
+        | "compliance_web_roto"
+        | "cambio_denominacion_control"
+        | "relevo_grupo_familiar"
+        | "regimen_intermediacion"
+        | "contratacion_cataluna"
+        | "aval_ico_garantia"
+        | "subvencion_minimis"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -767,6 +798,13 @@ export const Constants = {
         "contrato_publico",
         "expansion_digital",
         "inbound_verifactu",
+        "compliance_web_roto",
+        "cambio_denominacion_control",
+        "relevo_grupo_familiar",
+        "regimen_intermediacion",
+        "contratacion_cataluna",
+        "aval_ico_garantia",
+        "subvencion_minimis",
       ],
     },
   },
