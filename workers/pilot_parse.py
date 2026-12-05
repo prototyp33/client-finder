@@ -18,9 +18,6 @@ from workers.scoring_engine import WeightConfig, classify_pilot
 
 FICHA_DIR = Path(__file__).resolve().parents[1] / "docs" / "data" / "piloto_semana0"
 
-ANGLE_FACT_RE = re.compile(r"\(hecho[^)]*\)", re.IGNORECASE)
-ANGLE_HYPO_RE = re.compile(r"\(hip[oó]tesis[^)]*\)", re.IGNORECASE)
-OFFER_RE = re.compile(r"Ofrecer:\s*(.+)", re.IGNORECASE)
 FRONTMATTER_RE = re.compile(r"\A---\s*\n(.*?)\n---\s*(?:\n|\Z)", re.DOTALL)
 
 DEFAULT_V2_WEIGHTS: dict[str, WeightConfig] = {
@@ -64,8 +61,28 @@ def extract_frontmatter(markdown: str, source_name: str = "<memory>") -> tuple[d
     return parsed, body
 
 
+def _plain_angle_text(value: str) -> str:
+    """Quita Markdown y deja el texto del ángulo en una sola línea."""
+    without_marks = value.replace("**", "")
+    collapsed = re.sub(r"\s+", " ", without_marks).strip(" \t-")
+    return collapsed.strip()
+
+
+def _captures(pattern: re.Pattern[str], text: str) -> list[str]:
+    found: list[str] = []
+    for match in pattern.finditer(text):
+        piece = _plain_angle_text(match.group(1)).strip(" .")
+        if piece:
+            found.append(piece)
+    return list(dict.fromkeys(found))
+
+
 def parse_commercial_angles(markdown: str) -> list[CommercialAngle]:
-    """Extrae hechos vs hipótesis de Capa 5 (no inventa)."""
+    """Extrae hechos vs hipótesis de Capa 5 (no inventa).
+
+    Acepta el hecho entre paréntesis, `(hecho: ...)`, y el hecho en línea,
+    `Hecho: ...`, sin arrastrar el párrafo entero al título ni a las hipótesis.
+    """
     for heading in (
         "Capa 5. Ángulos consultivos para 5 Sentits",
         "Capa 5. Ángulos comerciales para 5 Sentits",
@@ -78,6 +95,21 @@ def parse_commercial_angles(markdown: str) -> list[CommercialAngle]:
     else:
         body = ""
 
+    hecho_paren = re.compile(r"\(hecho:\s*(.*?)\)", re.IGNORECASE | re.DOTALL)
+    hipo_paren = re.compile(r"\(hip[oó]tesis:\s*(.*?)\)", re.IGNORECASE | re.DOTALL)
+    hecho_inline = re.compile(
+        r"(?:^|\s)Hecho:\s*(.+?)(?=\s+Ofrecer:|\s+Hip[oó]tesis:|$)",
+        re.IGNORECASE | re.DOTALL,
+    )
+    hipo_inline = re.compile(
+        r"Hip[oó]tesis:\s*(.+?)(?=\s+Ofrecer:|$)",
+        re.IGNORECASE | re.DOTALL,
+    )
+    offer_re = re.compile(
+        r"Ofrecer:\s*(.+?)(?=\s+Hip[oó]tesis:|$)",
+        re.IGNORECASE | re.DOTALL,
+    )
+
     angles: list[CommercialAngle] = []
     blocks = re.split(r"^\d+\.\s+", body, flags=re.MULTILINE)
     for block in blocks:
@@ -89,23 +121,28 @@ def parse_commercial_angles(markdown: str) -> list[CommercialAngle]:
             for ln in block.splitlines()
             if "SECUNDARIA" not in ln.upper() and "agregador" not in ln.lower()
         ]
-        text = "\n".join(lines)
-        title = text.split("\n", 1)[0].strip()
-        facts = [m.group(0) for m in ANGLE_FACT_RE.finditer(text)]
-        for ln in lines:
-            if ln.lower().lstrip("- ").startswith("hecho"):
-                facts.append(ln.strip())
-        hypos = [m.group(0) for m in ANGLE_HYPO_RE.finditer(text)]
-        for ln in lines:
-            if "hipótesis" in ln.lower() or "hipotesis" in ln.lower():
-                hypos.append(ln.strip())
-        offer_m = OFFER_RE.search(text)
+        text = _plain_angle_text(" ".join(lines))
+        if not text:
+            continue
+
+        title_source = re.split(r"\(hecho:|\sHecho:", text, maxsplit=1, flags=re.IGNORECASE)[0]
+        title = _plain_angle_text(title_source).strip(" .")
+        if not title:
+            continue
+
+        uses_paren = "(hecho" in text.lower()
+        facts = _captures(hecho_paren if uses_paren else hecho_inline, text)
+        uses_hipo_paren = "(hipótesis" in text.lower() or "(hipotesis" in text.lower()
+        hypotheses = _captures(hipo_paren if uses_hipo_paren else hipo_inline, text)
+        offer_match = offer_re.search(text)
+        offer = _plain_angle_text(offer_match.group(1)).strip(" .") if offer_match else ""
+
         angles.append(
             CommercialAngle(
                 title=title[:200],
-                facts=list(dict.fromkeys(facts))[:10],
-                hypotheses=list(dict.fromkeys(hypos))[:10],
-                offer=offer_m.group(1).strip()[:500] if offer_m else None,
+                facts=facts[:10],
+                hypotheses=hypotheses[:10],
+                offer=offer[:500] or None,
             )
         )
     return angles
