@@ -1,8 +1,12 @@
 import { createServerClient } from "@supabase/ssr";
+import { connection } from "next/server";
 import { cookies } from "next/headers";
 import type { Database } from "@/types/database.types";
 
 export async function createClient() {
+  // Supabase comprueba la caducidad del token con Date.now(). Con
+  // cacheComponents eso revienta el prerender; hay que esperar al request.
+  await connection();
   const cookieStore = await cookies();
 
   return createServerClient<Database>(

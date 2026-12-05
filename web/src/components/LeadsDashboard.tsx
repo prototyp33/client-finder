@@ -4,18 +4,25 @@ import { useMemo, useState } from "react";
 import { Building2, LogOut, Network, Search, Zap } from "lucide-react";
 import Link from "next/link";
 import { logoutAction } from "@/app/login/actions";
+import { CifMark, ServiceFitBadge, TierBadge } from "@/components/PilotBadges";
+import { comparePilotLeads, signalLabel } from "@/lib/pilot-view";
 
 export interface LeadRow {
   id: string;
   branch_id: string;
   status: string;
   score_total: number;
+  score_version: string;
+  priority_tier: string | null;
+  priority_score: number | null;
   best_graph_degree: number | null;
   is_vetoed: boolean;
   entity: {
     id: string;
     name: string;
     cif: string | null;
+    cif_verification_status: string | null;
+    service_fit: string | null;
     vertical_key: string | null;
     location_label: string | null;
     estimated_size: string | null;
@@ -97,7 +104,7 @@ export function LeadsDashboard({ userEmail, branches, leads }: Props) {
             .includes(normalizedQuery)
         );
       })
-      .sort((a, b) => b.score_total - a.score_total);
+      .sort(comparePilotLeads);
   }, [
     leads,
     selectedBranch,
@@ -106,14 +113,6 @@ export function LeadsDashboard({ userEmail, branches, leads }: Props) {
     onlyWithSignal,
     query,
   ]);
-
-  const avgScore =
-    filtered.length > 0
-      ? (
-          filtered.reduce((total, lead) => total + lead.score_total, 0) /
-          filtered.length
-        ).toFixed(1)
-      : "0.0";
 
   return (
     <div className="min-h-screen bg-[#F0EFE3] text-[#232323]">
@@ -208,10 +207,10 @@ export function LeadsDashboard({ userEmail, branches, leads }: Props) {
           </div>
           <div className="border border-[#232323]/15 bg-white p-4">
             <p className="font-mono text-[11px] uppercase text-[#232323]/60">
-              Score medio (v1)
+              Tier 1 visibles
             </p>
             <p className="mt-1 font-mono text-2xl font-semibold text-[#0B4FFF]">
-              {avgScore}
+              {filtered.filter((lead) => lead.priority_tier === "tier_1").length}
             </p>
           </div>
           <div className="border border-[#232323]/15 bg-white p-4">
@@ -294,7 +293,7 @@ export function LeadsDashboard({ userEmail, branches, leads }: Props) {
           <table className="w-full border-collapse text-left text-sm">
             <thead>
               <tr className="border-b border-[#232323]/15 bg-[#F0EFE3]/60 font-mono text-[11px] uppercase text-[#232323]/70">
-                <th scope="col" className="px-4 py-3">Score</th>
+                <th scope="col" className="px-4 py-3">Prioridad</th>
                 <th scope="col" className="px-4 py-3">Empresa / CIF</th>
                 <th scope="col" className="px-4 py-3">Vertical y Ubicación</th>
                 <th scope="col" className="px-4 py-3">Señales activas</th>
@@ -313,15 +312,16 @@ export function LeadsDashboard({ userEmail, branches, leads }: Props) {
                     className="transition-colors hover:bg-[#F0EFE3]/40"
                   >
                     <td className="align-top px-4 py-3">
-                      <span
-                        className={`inline-block border px-2 py-0.5 font-mono text-sm font-semibold ${
-                          lead.score_total >= 65
-                            ? "border-[#0B4FFF] bg-[#0B4FFF]/5 text-[#0B4FFF]"
-                            : "border-[#232323]/25 text-[#232323]"
-                        }`}
-                      >
-                        {lead.score_total.toFixed(1)}
-                      </span>
+                      {lead.score_version === "v2_pilot" ? (
+                        <div className="flex flex-col items-start gap-1">
+                          <TierBadge tier={lead.priority_tier} />
+                          <ServiceFitBadge fit={lead.entity.service_fit} />
+                        </div>
+                      ) : (
+                        <span className="inline-block border border-[#232323]/25 px-2 py-0.5 font-mono text-sm font-semibold">
+                          {lead.score_total.toFixed(1)}
+                        </span>
+                      )}
                     </td>
                     <td className="align-top px-4 py-3">
                       <div className="flex items-center gap-1.5 font-medium">
@@ -336,8 +336,15 @@ export function LeadsDashboard({ userEmail, branches, leads }: Props) {
                           {lead.entity.name}
                         </Link>
                       </div>
-                      <div className="mt-0.5 font-mono text-xs text-[#232323]/60">
-                        {lead.entity.cif ?? "CIF pendiente"} · {lead.branch_id}
+                      <div className="mt-0.5">
+                        <CifMark
+                          cif={lead.entity.cif}
+                          status={lead.entity.cif_verification_status}
+                        />
+                        <span className="font-mono text-xs text-[#232323]/60">
+                          {" "}
+                          · {lead.branch_id}
+                        </span>
                       </div>
                     </td>
                     <td className="align-top px-4 py-3">
@@ -363,7 +370,13 @@ export function LeadsDashboard({ userEmail, branches, leads }: Props) {
                                 aria-hidden="true"
                                 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#0B4FFF]"
                               />
-                              <span>{signal.summary}</span>
+                              <span>
+                                <span className="font-mono text-[10px] uppercase text-[#232323]/50">
+                                  {signalLabel(signal.signal_type)}
+                                  {" · "}
+                                </span>
+                                {signal.summary}
+                              </span>
                             </li>
                           ))}
                         </ul>

@@ -1,11 +1,35 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { z } from "zod";
 import { LeadDetailActions } from "@/components/LeadDetailActions";
+import { CifMark, ServiceFitBadge, TierBadge } from "@/components/PilotBadges";
+import {
+  cifStatusLabel,
+  employeeBandLabel,
+  estimatedSizeLabel,
+  isHttpUrl,
+  isUnverifiedCif,
+  layerLabel,
+  parseAdminMaturity,
+  parseCommercialAngles,
+  parseFieldSources,
+  plainCommercialText,
+  relationshipLabel,
+  signalLabel,
+  sourceKindLabel,
+  triStateLabel,
+} from "@/lib/pilot-view";
 import { createClient } from "@/lib/supabase/server";
 
 interface Props {
   params: Promise<{ id: string }>;
+}
+
+function formatUtcDate(value: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+  if (!match) return value;
+  return `${match[3]}/${match[2]}/${match[1]}`;
 }
 
 async function LeadDetailLoader({ params }: Props) {
@@ -24,7 +48,7 @@ async function LeadDetailLoader({ params }: Props) {
   const { data: lead, error: leadError } = await supabase
     .from("leads")
     .select(
-      "id,branch_id,status,score_total,best_graph_degree,is_vetoed,entity_id,created_at,next_followup_at,notes"
+      "id,branch_id,status,score_total,score_version,priority_tier,priority_score,best_graph_degree,is_vetoed,entity_id,created_at,next_followup_at,notes"
     )
     .eq("id", id)
     .maybeSingle();
@@ -34,17 +58,21 @@ async function LeadDetailLoader({ params }: Props) {
   }
   if (!lead) notFound();
 
+  const entityId = z.guid().safeParse(lead.entity_id);
+  if (!entityId.success) notFound();
+
   const [
     { data: entity, error: entityError },
     { data: signals, error: signalsError },
     { data: anchors, error: anchorsError },
     { data: paths, error: pathsError },
     { data: branch, error: branchError },
+    { data: edges, error: edgesError },
   ] = await Promise.all([
     supabase
       .from("entities")
       .select(
-        "id,name,cif,vertical_key,location_label,estimated_size,digital_maturity,contact_phone,contact_email,website,network_role"
+        "id,name,cif,cif_verification_status,service_fit,admin_maturity,commercial_angles,field_sources,vertical_key,location_label,estimated_size,digital_maturity,contact_phone,contact_email,website,network_role"
       )
       .eq("id", lead.entity_id)
       .maybeSingle(),
@@ -71,6 +99,14 @@ async function LeadDetailLoader({ params }: Props) {
       .select("display_name,municipality")
       .eq("id", lead.branch_id)
       .maybeSingle(),
+    supabase
+      .from("relationships")
+      .select(
+        "id,relationship_type,layer,notes,public_source,source_entity_id,target_entity_id"
+      )
+      .or(
+        `source_entity_id.eq.${entityId.data},target_entity_id.eq.${entityId.data}`
+      ),
   ]);
 
   if (entityError) {
@@ -88,7 +124,42 @@ async function LeadDetailLoader({ params }: Props) {
   if (branchError) {
     throw new Error(`No se pudo cargar la sede: ${branchError.message}`);
   }
+  if (edgesError) {
+    throw new Error(`No se pudieron cargar las relaciones: ${edgesError.message}`);
+  }
   if (!entity) notFound();
+
+  const relationEdges = edges ?? [];
+  const counterpartIds = [
+    ...new Set(
+      relationEdges.flatMap((edge) =>
+        edge.source_entity_id === entity.id
+          ? [edge.target_entity_id]
+          : [edge.source_entity_id]
+      )
+    ),
+  ];
+  const { data: counterparts, error: counterpartsError } =
+    counterpartIds.length === 0
+      ? { data: [], error: null }
+      : await supabase
+          .from("entities")
+          .select("id,name,network_role")
+          .in("id", counterpartIds);
+  if (counterpartsError) {
+    throw new Error(
+      `No se pudieron cargar los nodos relacionados: ${counterpartsError.message}`
+    );
+  }
+  const counterpartById = new Map(
+    (counterparts ?? []).map((node) => [node.id, node])
+  );
+  const maturity = parseAdminMaturity(entity.admin_maturity);
+  const angles = parseCommercialAngles(entity.commercial_angles);
+  const fieldSources = parseFieldSources(entity.field_sources);
+  const unverifiedSources = isUnverifiedCif(entity.cif_verification_status)
+    ? Object.entries(fieldSources)
+    : [];
 
   return (
     <main className="min-h-screen bg-[#F0EFE3] p-6 text-[#232323]">
@@ -108,13 +179,55 @@ async function LeadDetailLoader({ params }: Props) {
           <div className="mt-2 flex flex-wrap items-start justify-between gap-4">
             <div>
               <h1 className="text-2xl font-semibold">{entity.name}</h1>
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                {lead.score_version === "v2_pilot" ? (
+                  <>
+                    <TierBadge tier={lead.priority_tier} />
+                    <ServiceFitBadge fit={entity.service_fit} />
+                  </>
+                ) : (
+                  <span className="border border-[#0B4FFF]/30 bg-[#0B4FFF]/5 px-2 py-0.5 font-mono text-xs font-semibold text-[#0B4FFF]">
+                    Score {lead.score_total.toFixed(1)}
+                  </span>
+                )}
+                <CifMark
+                  cif={entity.cif}
+                  status={entity.cif_verification_status}
+                />
+              </div>
               <p className="mt-1 font-mono text-xs text-[#232323]/60">
-                {entity.cif ?? "CIF pendiente"} ·{" "}
                 {(entity.vertical_key ?? "generico_otros").replaceAll("_", " ")}
+                {entity.cif && !isUnverifiedCif(entity.cif_verification_status)
+                  ? ` · ${entity.cif}`
+                  : ""}
               </p>
+              {unverifiedSources.length > 0 && (
+                <ul className="mt-2 space-y-1 text-xs text-[#9A3412]">
+                  {unverifiedSources.map(([key, source]) => (
+                    <li key={key}>
+                      Candidato no verificado ({sourceKindLabel(source.source_kind)}):{" "}
+                      {source.value}
+                      {isHttpUrl(source.url) && (
+                        <>
+                          {" "}
+                          ·{" "}
+                          <a
+                            href={source.url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="underline"
+                          >
+                            fuente
+                          </a>
+                        </>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
-            <p className="border border-[#0B4FFF]/30 bg-[#0B4FFF]/5 px-3 py-2 font-mono text-sm font-semibold text-[#0B4FFF]">
-              Score {lead.score_total.toFixed(1)}
+            <p className="font-mono text-xs uppercase text-[#232323]/50">
+              {cifStatusLabel(entity.cif_verification_status)}
             </p>
           </div>
 
@@ -129,7 +242,7 @@ async function LeadDetailLoader({ params }: Props) {
               <dt className="font-mono text-[10px] uppercase text-[#232323]/50">
                 Tamaño estimado
               </dt>
-              <dd>{entity.estimated_size ?? "—"}</dd>
+              <dd>{estimatedSizeLabel(entity.estimated_size)}</dd>
             </div>
             <div>
               <dt className="font-mono text-[10px] uppercase text-[#232323]/50">
@@ -200,11 +313,8 @@ async function LeadDetailLoader({ params }: Props) {
                     <li key={signal.id} className="py-3 first:pt-0 last:pb-0">
                       <p className="text-sm">{signal.summary}</p>
                       <p className="mt-1 font-mono text-[11px] text-[#232323]/55">
-                        {signal.signal_type.replaceAll("_", " ")} ·{" "}
-                        {new Date(signal.detected_at).toLocaleDateString(
-                          "es-ES",
-                          { timeZone: "UTC" }
-                        )}
+                        {signalLabel(signal.signal_type)} ·{" "}
+                        {formatUtcDate(signal.detected_at)}
                         {!signal.is_active && " · Inactiva"}
                       </p>
                       {signal.source_url && (
@@ -223,6 +333,165 @@ async function LeadDetailLoader({ params }: Props) {
               ) : (
                 <p className="mt-2 text-sm text-[#232323]/60">
                   Este lead todavía no tiene señales asociadas.
+                </p>
+              )}
+            </section>
+
+            <section className="border border-[#232323]/15 bg-white p-5">
+              <h2 className="text-sm font-semibold">Madurez administrativa</h2>
+              <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
+                <div>
+                  <dt className="font-mono text-[10px] uppercase text-[#232323]/50">
+                    Banda de empleados
+                  </dt>
+                  <dd>{employeeBandLabel(maturity.employee_band)}</dd>
+                  {maturity.employee_band_source && (
+                    <dd className="mt-1 text-xs text-[#232323]/60">
+                      Fuente: {maturity.employee_band_source}
+                    </dd>
+                  )}
+                </div>
+                <div>
+                  <dt className="font-mono text-[10px] uppercase text-[#232323]/50">
+                    Auditor
+                  </dt>
+                  <dd>{triStateLabel(maturity.has_auditor)}</dd>
+                </div>
+                <div>
+                  <dt className="font-mono text-[10px] uppercase text-[#232323]/50">
+                    Contable interna
+                  </dt>
+                  <dd>{triStateLabel(maturity.has_internal_accounting)}</dd>
+                </div>
+                <div>
+                  <dt className="font-mono text-[10px] uppercase text-[#232323]/50">
+                    RRHH interno
+                  </dt>
+                  <dd>{triStateLabel(maturity.has_internal_hr)}</dd>
+                </div>
+                <div>
+                  <dt className="font-mono text-[10px] uppercase text-[#232323]/50">
+                    DPD
+                  </dt>
+                  <dd>{triStateLabel(maturity.has_dpd)}</dd>
+                </div>
+              </dl>
+            </section>
+
+            <section className="border border-[#232323]/15 bg-white p-5">
+              <h2 className="text-sm font-semibold">Ángulos comerciales</h2>
+              {angles.length > 0 ? (
+                <div className="mt-3 grid gap-4 md:grid-cols-2">
+                  <div>
+                    <h3 className="font-mono text-[11px] uppercase text-[#0B4FFF]">
+                      Hechos verificados
+                    </h3>
+                    <ul className="mt-2 space-y-3 text-sm">
+                      {angles.map((angle) => (
+                        <li key={`hecho-${angle.title}`}>
+                          <p className="font-medium">{plainCommercialText(angle.title)}</p>
+                          {angle.facts.length > 0 ? (
+                            <ul className="mt-1 list-disc pl-4 text-[#232323]/80">
+                              {angle.facts.map((fact) => (
+                                <li key={fact}>{plainCommercialText(fact)}</li>
+                              ))}
+                            </ul>
+                          ) : (
+                            <p className="mt-1 text-xs text-[#232323]/50">
+                              Sin hechos en este ángulo
+                            </p>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div>
+                    <h3 className="font-mono text-[11px] uppercase text-[#9A3412]">
+                      Hipótesis
+                    </h3>
+                    <ul className="mt-2 space-y-3 text-sm">
+                      {angles.map((angle) => (
+                        <li key={`hipotesis-${angle.title}`}>
+                          <p className="font-medium">{plainCommercialText(angle.title)}</p>
+                          {angle.hypotheses.length > 0 ? (
+                            <ul className="mt-1 list-disc pl-4 text-[#232323]/80">
+                              {angle.hypotheses.map((item) => (
+                                <li key={item}>{plainCommercialText(item)}</li>
+                              ))}
+                            </ul>
+                          ) : (
+                            <p className="mt-1 text-xs text-[#232323]/50">
+                              Sin hipótesis en este ángulo
+                            </p>
+                          )}
+                          {angle.offer && (
+                            <p className="mt-1 text-xs text-[#232323]/60">
+                              Oferta: {plainCommercialText(angle.offer)}
+                            </p>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+              ) : (
+                <p className="mt-2 text-sm text-[#232323]/60">
+                  Esta ficha no tiene ángulos comerciales estructurados.
+                </p>
+              )}
+            </section>
+
+            <section className="border border-[#232323]/15 bg-white p-5">
+              <h2 className="text-sm font-semibold">Relaciones</h2>
+              <p className="mt-1 text-xs text-[#232323]/55">
+                Aristas en las que esta entidad es origen o destino. Las rutas
+                cálidas de arriba siguen saliendo de las anclas.
+              </p>
+              {relationEdges.length > 0 ? (
+                <ul className="mt-3 divide-y divide-[#232323]/10">
+                  {relationEdges.map((edge) => {
+                    const outbound = edge.source_entity_id === entity.id;
+                    const otherId = outbound
+                      ? edge.target_entity_id
+                      : edge.source_entity_id;
+                    const other = counterpartById.get(otherId);
+                    return (
+                      <li key={edge.id} className="py-3 first:pt-0 last:pb-0">
+                        <p className="text-sm font-medium">
+                          {relationshipLabel(edge.relationship_type)}
+                          {" · "}
+                          {other?.name ?? "Nodo sin nombre"}
+                        </p>
+                        <p className="mt-1 font-mono text-[11px] text-[#232323]/55">
+                          {layerLabel(edge.layer)} ·{" "}
+                          {outbound ? "sale de esta ficha" : "entra en esta ficha"}
+                        </p>
+                        {edge.notes && (
+                          <p className="mt-1 text-xs text-[#232323]/70">
+                            {plainCommercialText(edge.notes)}
+                          </p>
+                        )}
+                        {isHttpUrl(edge.public_source) ? (
+                          <a
+                            href={edge.public_source}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="mt-1 inline-block text-xs text-[#0B4FFF] hover:underline"
+                          >
+                            Fuente pública
+                          </a>
+                        ) : (
+                          <p className="mt-1 text-xs text-[#232323]/60">
+                            {edge.public_source}
+                          </p>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                <p className="mt-2 text-sm text-[#232323]/60">
+                  No hay relaciones públicas registradas.
                 </p>
               )}
             </section>

@@ -7,6 +7,7 @@ import {
   updateLeadStatusAction,
   type ActionFeedback,
 } from "@/app/leads/[id]/actions";
+import { networkRoleLabel } from "@/lib/pilot-view";
 import { LEAD_STATUSES, LEAD_STATUS_LABEL } from "@/lib/pipeline";
 
 interface AnchorEntity {
@@ -110,7 +111,7 @@ export function LeadDetailActions({
               </option>
               {anchors.map((anchor) => (
                 <option key={anchor.id} value={anchor.id}>
-                  {anchor.name} ({anchor.network_role})
+                  {anchor.name} ({networkRoleLabel(anchor.network_role)})
                 </option>
               ))}
             </select>

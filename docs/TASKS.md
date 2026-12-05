@@ -29,6 +29,7 @@
 - [x] **T2.6** Construir `workers/scoring_engine.py`: leer pesos dinámicamente desde `public.scoring_weights` y `public.vertical_priors`, calcular $S(x)$ con decaimiento exponencial $e^{-\lambda \Delta t}$ y escribir `score_total` + `score_breakdown` en `public.leads`.
 - [x] **T2.7** Aterrizar piloto Semana 0: mapa de fuentes vivas, fichas en `docs/data/piloto_semana0/`, migración `0003_pilot_enrichment.sql`, workers BDNS/TED/Socrata endurecidos, scoring doble eje y parser `--dry-run` + pytest offline.
 - [x] **T2.8** Ingesta determinista: YAML frontmatter + `FichaFrontmatter` (Pydantic), hubs en `workers/config/ecosystem_hubs.yaml`, 18 fichas (15 prospectos + 3 anclas), golden set solo en pytest. `service_fit` y tier los calcula `classify_pilot`, no el YAML.
+- [x] **T2.9** `parse_commercial_angles` lee `(hecho: ...)` y `Hecho: ...` sin mezclar el párrafo en el título ni en las hipótesis. Test con las Capas 5 de Gesman, Liana e Ideal.
 
 ---
 
@@ -38,6 +39,7 @@
 - [x] **T3.3** Construir vista principal de Leads: tabla filtrable por sede, vertical, señal activa, grado de grafo y ordenada por `score_total`.
 - [x] **T3.4** Construir Ficha de Empresa con bloque visual de **Ruta de Entrada** (resultado de `find_warm_paths`) y formulario rápido de 10 segundos para añadir relaciones manuales de Capa 4.
 - [x] **T3.5** Construir vista Kanban del pipeline (`detectado` -> `propuesta` -> `cliente`) con actualización optimista y validación Zod.
+- [x] **T3.6** Etiquetas en castellano para tamaño, tipo de fuente CIF, rol de red y CIF facilitado sin verificar. El render de ángulos no deja `**` ni `sin_evidencia`.
 
 ---
 

@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import type { LeadRow } from "@/components/LeadsDashboard";
+import { comparePilotLeads } from "@/lib/pilot-view";
 import { createClient } from "@/lib/supabase/server";
 
 export interface BranchOption {
@@ -55,10 +56,11 @@ export async function loadCommercialBoard(): Promise<{
     const { data: leadRows, error: leadsError } = await supabase
       .from("leads")
       .select(
-        "id,branch_id,status,score_total,best_graph_degree,is_vetoed,entity_id"
+        "id,branch_id,status,score_total,score_version,priority_tier,priority_score,best_graph_degree,is_vetoed,entity_id"
       )
       .in("branch_id", branchIds)
-      .order("score_total", { ascending: false });
+      .order("priority_tier", { ascending: true, nullsFirst: false })
+      .order("priority_score", { ascending: false, nullsFirst: false });
     if (leadsError) {
       throw new Error("No se pudieron cargar los leads.", { cause: leadsError });
     }
@@ -69,7 +71,7 @@ export async function loadCommercialBoard(): Promise<{
         supabase
           .from("entities")
           .select(
-            "id,name,cif,vertical_key,location_label,estimated_size,contact_phone,contact_email"
+            "id,name,cif,cif_verification_status,service_fit,vertical_key,location_label,estimated_size,contact_phone,contact_email"
           )
           .in("id", entityIds),
         supabase
@@ -113,6 +115,9 @@ export async function loadCommercialBoard(): Promise<{
           branch_id: lead.branch_id,
           status: lead.status,
           score_total: lead.score_total,
+          score_version: lead.score_version,
+          priority_tier: lead.priority_tier,
+          priority_score: lead.priority_score,
           best_graph_degree: lead.best_graph_degree,
           is_vetoed: lead.is_vetoed,
           entity: {
@@ -121,6 +126,7 @@ export async function loadCommercialBoard(): Promise<{
           },
         };
       });
+      leads.sort(comparePilotLeads);
     }
   }
 

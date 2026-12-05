@@ -6,6 +6,7 @@ import { Building2, LogOut, Network } from "lucide-react";
 import { logoutAction } from "@/app/login/actions";
 import { updateLeadStatusAction } from "@/app/leads/[id]/actions";
 import type { LeadRow } from "@/components/LeadsDashboard";
+import { CifMark, ServiceFitBadge, TierBadge } from "@/components/PilotBadges";
 import {
   LEAD_STATUSES,
   LEAD_STATUS_LABEL,
@@ -243,15 +244,28 @@ function PipelineColumn({
               <div className="flex items-start justify-between gap-2">
                 <Link
                   href={`/leads/${lead.id}`}
-                  className="inline-flex items-start gap-1.5 text-sm font-medium hover:text-[#0B4FFF] hover:underline"
+                  className="inline-flex min-w-0 items-start gap-1.5 text-sm font-medium hover:text-[#0B4FFF] hover:underline"
                 >
                   <Building2 aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                  {lead.entity.name}
+                  <span className="break-words">{lead.entity.name}</span>
                 </Link>
-                <span className="font-mono text-xs text-[#0B4FFF]">
-                  {lead.score_total.toFixed(0)}
-                </span>
+                {lead.score_version === "v2_pilot" ? (
+                  <span className="flex max-w-[9.5rem] shrink-0 flex-col items-end gap-1 text-right">
+                    <TierBadge tier={lead.priority_tier} />
+                    <ServiceFitBadge fit={lead.entity.service_fit} />
+                  </span>
+                ) : (
+                  <span className="font-mono text-xs text-[#0B4FFF]">
+                    {lead.score_total.toFixed(0)}
+                  </span>
+                )}
               </div>
+              <p className="mt-1">
+                <CifMark
+                  cif={lead.entity.cif}
+                  status={lead.entity.cif_verification_status}
+                />
+              </p>
               <p className="mt-1 text-xs text-[#232323]/60">
                 {(lead.entity.vertical_key ?? "generico").replaceAll("_", " ")}
               </p>

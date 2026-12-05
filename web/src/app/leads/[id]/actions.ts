@@ -12,8 +12,8 @@ const statusSchema = z.object({
 
 const relationshipSchema = z.object({
   leadId: z.string().uuid(),
-  sourceEntityId: z.string().uuid("Selecciona un contacto o cliente origen"),
-  targetEntityId: z.string().uuid(),
+  sourceEntityId: z.guid("Selecciona un contacto o cliente origen"),
+  targetEntityId: z.guid(),
   relationType: z.string().trim().min(2, "Indica el tipo de relación"),
   notes: z.string().max(300).optional(),
 });
