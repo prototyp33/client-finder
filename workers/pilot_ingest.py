@@ -6,6 +6,8 @@ import os
 from pathlib import Path
 from typing import Any
 
+from dotenv import load_dotenv
+
 from workers.pilot_models import AdminMaturity, PilotEntity, PilotPayload
 from workers.pilot_parse import DEFAULT_V2_WEIGHTS, FICHA_DIR, build_pilot_payload
 from workers.scoring_engine import classify_pilot
@@ -63,7 +65,6 @@ def write_dry_run(payload: PilotPayload, output: Path) -> Path:
 
 
 def _supabase_client() -> Any:
-    from dotenv import load_dotenv
     from supabase import create_client
 
     load_dotenv()
@@ -233,6 +234,7 @@ def ingest_to_supabase(payload: PilotPayload) -> dict[str, int]:
 
 
 def main(argv: list[str] | None = None) -> int:
+    load_dotenv()
     parser = argparse.ArgumentParser(description="Ingesta idempotente del piloto Semana 0")
     parser.add_argument("--dry-run", action="store_true", help="Exporta JSON validado sin Supabase")
     parser.add_argument("--output", type=Path, default=DEFAULT_DRY_RUN_PATH)
