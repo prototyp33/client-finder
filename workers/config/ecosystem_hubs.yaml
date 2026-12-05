@@ -1,0 +1,62 @@
+# Registro canónico de nodos de ecosistema (association_hub).
+# Validado por FichaFrontmatter.ecosystem_nodes y cargado en pilot_parse.py.
+hubs:
+  ASSOCIACIO POL IND EL PLA:
+    branch_id: 5sentits
+    entity_type: association
+    network_role: association_hub
+    name: "Associació Pol. Ind. El Pla"
+    normalized_name: "ASSOCIACIO POL IND EL PLA"
+    cif: null
+    cif_verification_status: missing
+    location_label: "Molins de Rei"
+    data_origin: association_directory
+    website: "https://elplamolins.org/"
+
+  ASSOCIACIO POL IND RIERA DEL MOLI:
+    branch_id: 5sentits
+    entity_type: association
+    network_role: association_hub
+    name: "Associació Pol. Ind. Riera del Molí"
+    normalized_name: "ASSOCIACIO POL IND RIERA DEL MOLI"
+    cif: null
+    cif_verification_status: missing
+    location_label: "Molins de Rei"
+    data_origin: association_directory
+    website: "https://rieradelmoli.com/"
+
+  AEBALL:
+    branch_id: 5sentits
+    entity_type: association
+    network_role: association_hub
+    name: "AEBALL"
+    normalized_name: "AEBALL"
+    cif: null
+    cif_verification_status: missing
+    location_label: "Baix Llobregat"
+    data_origin: association_directory
+    website: "https://www.aeball.com/"
+
+  VIU COMERC:
+    branch_id: solfico
+    entity_type: association
+    network_role: association_hub
+    name: "Viu Comerç"
+    normalized_name: "VIU COMERC"
+    cif: null
+    cif_verification_status: missing
+    location_label: "Vilanova i la Geltrú"
+    data_origin: association_directory
+    website: "https://www.viucomerc.cat/"
+
+  ADEG:
+    branch_id: solfico
+    entity_type: association
+    network_role: association_hub
+    name: "ADEG (Associació d'Empresaris del Garraf, Alt Penedès i Baix Penedès)"
+    normalized_name: "ADEG"
+    cif: null
+    cif_verification_status: missing
+    location_label: "Garraf / Penedès"
+    data_origin: association_directory
+    website: "https://www.adeg.cat/"

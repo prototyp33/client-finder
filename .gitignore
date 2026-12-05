@@ -3,6 +3,9 @@
 .env.*
 !.env.example
 
+# Cachés temporales de ejecución (dry-run, brutos de APIs)
+cache/
+
 # Datos privados de cartera (RGPD - NUNCA subir)
 data/private/
 *.csv
@@ -23,3 +26,6 @@ web/out/
 # Sistema operativo y editores
 .DS_Store
 .vscode/
+
+# Supabase CLI
+supabase/.temp/

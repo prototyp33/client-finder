@@ -27,6 +27,8 @@
 - [x] **T2.4** Test de humo BORME: guardar 1 PDF/XML real del BORME en `workers/tests/fixtures/` y validar extracción limpia con `pytest`.
 - [x] **T2.5** Construir `workers/public_traction.py`: enriquecimiento de contratos públicos y subvenciones (`contractes.cat` / `openmercantil.es` / BDNS).
 - [x] **T2.6** Construir `workers/scoring_engine.py`: leer pesos dinámicamente desde `public.scoring_weights` y `public.vertical_priors`, calcular $S(x)$ con decaimiento exponencial $e^{-\lambda \Delta t}$ y escribir `score_total` + `score_breakdown` en `public.leads`.
+- [x] **T2.7** Aterrizar piloto Semana 0: mapa de fuentes vivas, fichas en `docs/data/piloto_semana0/`, migración `0003_pilot_enrichment.sql`, workers BDNS/TED/Socrata endurecidos, scoring doble eje y parser `--dry-run` + pytest offline.
+- [x] **T2.8** Ingesta determinista: YAML frontmatter + `FichaFrontmatter` (Pydantic), hubs en `workers/config/ecosystem_hubs.yaml`, 18 fichas (15 prospectos + 3 anclas), golden set solo en pytest. `service_fit` y tier los calcula `classify_pilot`, no el YAML.
 
 ---
 

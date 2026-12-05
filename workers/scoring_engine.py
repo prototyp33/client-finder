@@ -3,7 +3,7 @@ from __future__ import annotations
 import math
 import os
 from datetime import datetime, timezone
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -45,6 +45,24 @@ class ScoreResult(BaseModel):
     score_version: str
     best_graph_degree: int | None = None
     score_breakdown: dict[str, float]
+
+
+ServiceFit = Literal[
+    "gestoria_integral",
+    "apoyo_especializado",
+    "cualificar",
+    "descartar",
+]
+PriorityTier = Literal["tier_1", "tier_2", "tier_3"]
+
+
+class PilotClassification(BaseModel):
+    priority_tier: PriorityTier | None
+    priority_score: float = Field(ge=0.0, le=100.0)
+    service_fit: ServiceFit
+    score_version: str = "v2_pilot"
+    reasons: list[str] = Field(default_factory=list)
+    score_breakdown: dict[str, float] = Field(default_factory=dict)
 
 
 def _days_since(dt: datetime, now: datetime) -> float:
@@ -144,6 +162,179 @@ def compute_lead_score(
         score_total=total,
         score_version=version,
         best_graph_degree=best_graph_degree,
+        score_breakdown=breakdown,
+    )
+
+
+def _signal_types(signals: list[SignalInput] | list[str]) -> set[str]:
+    out: set[str] = set()
+    for sig in signals:
+        if isinstance(sig, str):
+            out.add(sig)
+        else:
+            out.add(sig.signal_type)
+    return out
+
+
+def classify_service_fit(entity: dict[str, Any], signals: list[SignalInput] | list[str]) -> ServiceFit:
+    """Encaje de servicio (eje independiente del tier)."""
+    network_role = entity.get("network_role")
+    if network_role in {"active_client", "promoter_client", "internal_team"}:
+        return "descartar"
+
+    admin = entity.get("admin_maturity") or {}
+    if not isinstance(admin, dict):
+        admin = {}
+    band = admin.get("employee_band") or entity.get("employee_band")
+    sigs = _signal_types(signals)
+
+    activity_confirmed = bool(
+        entity.get("activity_confirmed", True)
+        or entity.get("has_primary_registry")
+        or "contratacion_cataluna" in sigs
+        or "bdns_subvencion" in sigs
+        or "contrato_publico" in sigs
+    )
+    web_blocked = bool(entity.get("web_blocked"))
+    zero_traction = bool(entity.get("zero_public_traction"))
+
+    if band == "0_2":
+        return "cualificar"
+    if web_blocked and zero_traction and not activity_confirmed:
+        return "cualificar"
+
+    complexity = any(
+        [
+            admin.get("has_auditor"),
+            admin.get("has_internal_accounting"),
+            admin.get("has_internal_hr"),
+            admin.get("has_dpd"),
+            band in {"50_99", "100_249", "250_plus"},
+            entity.get("declared_group"),
+            entity.get("active_ecommerce"),
+            entity.get("open_procedure_contracts", 0) and int(entity.get("open_procedure_contracts") or 0) > 0,
+        ]
+    )
+    if complexity:
+        return "apoyo_especializado"
+    return "gestoria_integral"
+
+
+def classify_priority_tier(
+    entity: dict[str, Any],
+    signals: list[SignalInput] | list[str],
+    service_fit: ServiceFit,
+) -> PriorityTier | None:
+    if entity.get("network_role") in {"promoter_client", "internal_team", "active_client"}:
+        return None
+    if service_fit == "cualificar":
+        return "tier_3"
+
+    sigs = _signal_types(signals)
+    admin = entity.get("admin_maturity") or {}
+    band = (admin.get("employee_band") if isinstance(admin, dict) else None) or entity.get("employee_band")
+    founded = entity.get("founded_year")
+    minor_contracts = int(entity.get("minor_contract_count") or 0)
+    open_contracts = int(entity.get("open_procedure_contracts") or 0)
+    open_amount = float(entity.get("open_contracts_amount_eur") or 0.0)
+
+    if "cambio_denominacion_control" in sigs:
+        return "tier_1"
+    # Relevo familiar / coop→SL: Tier 1 solo en gestoría integral (Cribilles, Llorilaser).
+    # En apoyo_especializado (p.ej. Clariana con auditor/RRHH) queda Tier 2.
+    if "relevo_grupo_familiar" in sigs and service_fit == "gestoria_integral":
+        return "tier_1"
+    if founded is not None and int(founded) >= 2023 and "compliance_web_roto" in sigs:
+        return "tier_1"
+    if minor_contracts >= 20 and band == "10_49" and service_fit == "gestoria_integral":
+        return "tier_1"
+    if band == "100_249" and open_contracts > 0 and open_amount > 1_000_000:
+        return "tier_1"
+    return "tier_2"
+
+
+def classify_pilot(
+    entity: dict[str, Any],
+    signals: list[SignalInput] | list[str],
+    weights: dict[str, WeightConfig],
+    version: str = "v2_pilot",
+) -> PilotClassification:
+    """Doble eje: prioridad/intensidad (tier + score) y encaje de servicio."""
+    if entity.get("network_role") in {"promoter_client", "internal_team", "active_client"}:
+        return PilotClassification(
+            priority_tier=None,
+            priority_score=0.0,
+            service_fit="descartar",
+            score_version=version,
+            reasons=["veto_network_role"],
+            score_breakdown={"veto": 0.0},
+        )
+
+    service_fit = classify_service_fit(entity, signals)
+    tier = classify_priority_tier(entity, signals, service_fit)
+    sigs = _signal_types(signals)
+    admin = entity.get("admin_maturity") or {}
+    band = (admin.get("employee_band") if isinstance(admin, dict) else None) or entity.get("employee_band")
+    breakdown: dict[str, float] = {}
+    reasons: list[str] = [f"service_fit={service_fit}", f"tier={tier}"]
+
+    def pts(key: str, factor: float = 1.0) -> float:
+        cfg = weights.get(key)
+        if not cfg:
+            return 0.0
+        return round(cfg.max_weight * factor, 2)
+
+    if "cambio_denominacion_control" in sigs:
+        breakdown["control_change"] = pts("control_change")
+        reasons.append("cambio_denominacion_control")
+    if "relevo_grupo_familiar" in sigs:
+        breakdown["family_succession"] = pts("family_succession")
+        reasons.append("relevo_grupo_familiar")
+    if "compliance_web_roto" in sigs:
+        breakdown["compliance_rot"] = pts("compliance_rot")
+        reasons.append("compliance_web_roto")
+
+    minor = int(entity.get("minor_contract_count") or 0)
+    open_n = int(entity.get("open_procedure_contracts") or 0)
+    if minor or open_n or "contratacion_cataluna" in sigs or "contrato_publico" in sigs:
+        factor = 1.0 if (minor >= 20 or open_n > 0) else 0.5
+        breakdown["public_contracts"] = pts("public_contracts", factor)
+        reasons.append("public_contracts")
+
+    if sigs & {"bdns_subvencion", "aval_ico_garantia", "subvencion_minimis"}:
+        breakdown["grant_signal"] = pts("grant_signal")
+        reasons.append("grant_signal")
+
+    founded = entity.get("founded_year")
+    if founded is not None and int(founded) >= 2023 and "compliance_web_roto" in sigs:
+        breakdown["newco_compliance"] = pts("newco_compliance")
+        reasons.append("newco_compliance")
+
+    band_factor = {
+        "0_2": 0.2,
+        "3_9": 0.5,
+        "10_49": 1.0,
+        "50_99": 0.7,
+        "100_249": 0.9,
+        "250_plus": 0.4,
+    }.get(str(band or ""), 0.3)
+    breakdown["size_band_bonus"] = pts("size_band_bonus", band_factor)
+
+    if service_fit == "apoyo_especializado":
+        breakdown["service_complexity"] = pts("service_complexity")
+        reasons.append("apoyo_especializado")
+
+    total = max(0.0, min(100.0, round(sum(breakdown.values()), 2)))
+    # Tier 3 no debe superar numéricamente a un Tier 1 típico: cap suave
+    if tier == "tier_3":
+        total = min(total, 35.0)
+
+    return PilotClassification(
+        priority_tier=tier,
+        priority_score=total,
+        service_fit=service_fit,
+        score_version=version,
+        reasons=reasons,
         score_breakdown=breakdown,
     )
 
